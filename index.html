@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Orbit – daily planner</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#060B18; --panel:#0D1630; --panel2:#121E40; --line:#233461;
+  --ice:#D6E8FF; --mute:#8497C2; --cyan:#35E0FF; --amber:#FFB547; --red:#FF6B7A; --green:#5CF2A8;
+  --display:'Chakra Petch','Segoe UI',system-ui,sans-serif;
+  --body:'IBM Plex Sans','Segoe UI',system-ui,sans-serif;
+  color-scheme:dark;
+}
+*{box-sizing:border-box;margin:0}
+html{scroll-behavior:smooth}
+body{
+  font-family:var(--body);color:var(--ice);background:var(--bg);min-height:100vh;line-height:1.5;
+  background-image:
+    radial-gradient(900px 500px at 85% -10%,rgba(53,224,255,.14),transparent 60%),
+    linear-gradient(rgba(53,224,255,.045) 1px,transparent 1px),
+    linear-gradient(90deg,rgba(53,224,255,.045) 1px,transparent 1px);
+  background-size:auto,44px 44px,44px 44px;
+}
+:focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
+button,input,select,textarea{font:inherit;color:inherit}
+.wrap{max-width:1180px;margin:0 auto;padding:24px 18px 60px}
+
+/* header */
+header{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:16px;margin-bottom:22px}
+h1{font-family:var(--display);font-size:clamp(1.8rem,4vw,2.8rem);font-weight:700;letter-spacing:.01em;line-height:1.1}
+.sub{color:var(--mute);margin-top:6px}
+.clock{text-align:right}
+.clock b{display:block;font-family:var(--display);font-size:clamp(2rem,5vw,3rem);font-weight:600;color:var(--cyan);text-shadow:0 0 22px rgba(53,224,255,.45);line-height:1}
+.clock span{color:var(--mute);font-size:.95rem}
+
+/* layout */
+.grid{display:grid;grid-template-columns:320px 1fr;gap:18px}
+.col{display:grid;gap:18px;align-content:start}
+@media(max-width:860px){.grid{grid-template-columns:1fr}}
+.panel{background:linear-gradient(160deg,var(--panel),#0A1228);border:1px solid var(--line);border-radius:14px;padding:18px;position:relative}
+.panel::before{content:"";position:absolute;left:-1px;top:18px;width:3px;height:28px;background:var(--cyan);border-radius:0 3px 3px 0;box-shadow:0 0 14px var(--cyan)}
+h2{font-family:var(--display);font-size:1.1rem;font-weight:600;margin-bottom:12px}
+
+/* ring */
+.ring{display:grid;place-items:center;position:relative;margin:4px 0 10px}
+.ring svg{width:190px;height:190px;transform:rotate(-90deg)}
+.ring .track{stroke:var(--panel2)}
+.ring .bar{stroke:var(--cyan);stroke-linecap:round;filter:drop-shadow(0 0 7px var(--cyan));transition:stroke-dashoffset .7s cubic-bezier(.2,.8,.2,1)}
+.ring .tick{stroke:var(--line);stroke-dasharray:2 7.2}
+.ring .num{position:absolute;text-align:center}
+.ring .num b{font-family:var(--display);font-size:2.6rem;display:block;line-height:1}
+.ring .num span{color:var(--mute);font-size:.9rem}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;text-align:center}
+.stats div{background:var(--panel2);border-radius:10px;padding:8px 4px}
+.stats b{font-family:var(--display);font-size:1.25rem;display:block}
+.stats span{font-size:.8rem;color:var(--mute)}
+
+/* timer */
+.timer{text-align:center}
+.timer .t{font-family:var(--display);font-size:3rem;font-weight:600;letter-spacing:.03em}
+.seg{display:flex;gap:6px;justify-content:center;margin:8px 0 12px}
+.btn{background:var(--panel2);border:1px solid var(--line);border-radius:9px;padding:8px 14px;cursor:pointer;transition:border-color .15s,background .15s}
+.btn:hover{border-color:var(--cyan)}
+.btn.on{background:rgba(53,224,255,.15);border-color:var(--cyan);color:var(--cyan)}
+.btn.go{background:var(--cyan);color:#04101c;border-color:var(--cyan);font-weight:500}
+.btn.go:hover{background:#7aeaff}
+
+textarea{width:100%;min-height:120px;resize:vertical;background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:10px}
+
+/* day bar */
+.daybar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+.daybar .title{font-family:var(--display);font-size:1.35rem;font-weight:600;flex:1;min-width:150px}
+
+/* form */
+form.add{display:grid;grid-template-columns:1fr 120px 120px 130px auto;gap:8px;margin-bottom:14px}
+@media(max-width:760px){form.add{grid-template-columns:1fr 1fr}form.add input[name=title]{grid-column:1/-1}}
+input,select{background:var(--panel2);border:1px solid var(--line);border-radius:9px;padding:9px 10px;min-width:0}
+input::placeholder,textarea::placeholder{color:var(--mute)}
+input[type=time],input[type=date]{color-scheme:dark}
+
+/* filters */
+.filters{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:12px}
+.filters input{flex:1;min-width:140px}
+
+/* tasks */
+ul{list-style:none;padding:0;display:grid;gap:8px}
+.task{display:flex;align-items:center;gap:12px;background:var(--panel2);border:1px solid var(--line);border-left:4px solid var(--p,var(--cyan));border-radius:10px;padding:10px 12px}
+.task.done .name{text-decoration:line-through;color:var(--mute)}
+.task.done{opacity:.7}
+.chk{appearance:none;width:22px;height:22px;border:2px solid var(--mute);border-radius:7px;cursor:pointer;flex:none;display:grid;place-content:center;transition:all .15s}
+.chk:checked{background:var(--green);border-color:var(--green);box-shadow:0 0 12px rgba(92,242,168,.6)}
+.chk:checked::after{content:"✓";color:#04101c;font-weight:700;font-size:.9rem}
+.info{flex:1;min-width:0}
+.name{display:block;overflow-wrap:anywhere}
+.meta{display:flex;gap:8px;flex-wrap:wrap;font-size:.82rem;color:var(--mute)}
+.tag{border:1px solid var(--line);border-radius:20px;padding:0 8px}
+.del{background:none;border:0;color:var(--mute);cursor:pointer;font-size:1.2rem;padding:4px 8px;border-radius:8px}
+.del:hover{color:var(--red);background:rgba(255,107,122,.1)}
+.empty{text-align:center;color:var(--mute);padding:26px 10px;border:1px dashed var(--line);border-radius:10px}
+
+/* schedule */
+.sched li{display:grid;grid-template-columns:64px 1fr auto;gap:10px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line)}
+.sched li:last-child{border:0}
+.sched .tm{font-family:var(--display);color:var(--cyan)}
+.sched .nx{font-size:.78rem;color:var(--amber);border:1px solid var(--amber);border-radius:20px;padding:0 8px}
+.sched .dn{color:var(--mute);text-decoration:line-through}
+.foot{margin-top:28px;text-align:center;color:var(--mute);font-size:.85rem}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1 id="greet">Good day</h1>
+      <p class="sub">Plan the day, finish the tasks, stay on track.</p>
+    </div>
+    <div class="clock"><b id="time">00:00:00</b><span id="date"></span></div>
+  </header>
+
+  <div class="grid">
+    <aside class="col">
+      <section class="panel" aria-label="Progress">
+        <h2>Progress</h2>
+        <div class="ring">
+          <svg viewBox="0 0 120 120" aria-hidden="true">
+            <circle class="tick" cx="60" cy="60" r="57" fill="none" stroke-width="3"/>
+            <circle class="track" cx="60" cy="60" r="48" fill="none" stroke-width="9"/>
+            <circle class="bar" id="bar" cx="60" cy="60" r="48" fill="none" stroke-width="9" stroke-dasharray="301.6" stroke-dashoffset="301.6"/>
+          </svg>
+          <div class="num"><b id="pct">0%</b><span>done today</span></div>
+        </div>
+        <div class="stats">
+          <div><b id="sTotal">0</b><span>Total</span></div>
+          <div><b id="sDone">0</b><span>Done</span></div>
+          <div><b id="sLeft">0</b><span>Left</span></div>
+        </div>
+      </section>
+
+      <section class="panel timer" aria-label="Focus timer">
+        <h2>Focus timer</h2>
+        <div class="t" id="tm" aria-live="off">25:00</div>
+        <div class="seg">
+          <button class="btn on" data-min="25">Focus 25</button>
+          <button class="btn" data-min="5">Break 5</button>
+          <button class="btn" data-min="15">Long 15</button>
+        </div>
+        <button class="btn go" id="tStart">Start</button>
+        <button class="btn" id="tReset">Reset</button>
+      </section>
+
+      <section class="panel" aria-label="Quick notes">
+        <h2>Quick notes</h2>
+        <textarea id="notes" placeholder="Write ideas, links, reminders…"></textarea>
+      </section>
+    </aside>
+
+    <main class="col">
+      <section class="panel" aria-label="Tasks">
+        <div class="daybar">
+          <button class="btn" id="prev" aria-label="Previous day">‹</button>
+          <div class="title" id="dayTitle">Today</div>
+          <input type="date" id="pick" aria-label="Choose a date">
+          <button class="btn" id="today">Today</button>
+          <button class="btn" id="next" aria-label="Next day">›</button>
+        </div>
+
+        <form class="add" id="form">
+          <input name="title" placeholder="Add a task (press N to jump here)" required maxlength="120" autocomplete="off" aria-label="Task title">
+          <input name="time" type="time" aria-label="Task time">
+          <select name="pri" aria-label="Priority">
+            <option value="2">Medium</option>
+            <option value="3">High</option>
+            <option value="1">Low</option>
+          </select>
+          <select name="cat" aria-label="Category">
+            <option>Study</option><option>Work</option><option>Personal</option><option>Health</option>
+          </select>
+          <button class="btn go" type="submit">Add task</button>
+        </form>
+
+        <div class="filters">
+          <button class="btn on" data-f="all">All</button>
+          <button class="btn" data-f="active">To do</button>
+          <button class="btn" data-f="done">Done</button>
+          <input id="q" type="search" placeholder="Search tasks" aria-label="Search tasks">
+          <button class="btn" id="clearDone">Clear done</button>
+        </div>
+        <ul id="list"></ul>
+      </section>
+
+      <section class="panel" aria-label="Day schedule">
+        <h2>Day schedule</h2>
+        <ul class="sched" id="sched"></ul>
+      </section>
+    </main>
+  </div>
+  <p class="foot">Your tasks are saved in this browser only.</p>
+</div>
+
+<script>
+(function(){
+  const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+  const pad=n=>String(n).padStart(2,'0');
+  const iso=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+  const KEY='orbit-planner-v1';
+  let state={tasks:[],notes:''};
+  try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&Array.isArray(s.tasks))state=s}catch(e){}
+  const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(state))}catch(e){}};
+  let view=iso(new Date()), filter='all';
+  const PRI={1:'#35E0FF',2:'#FFB547',3:'#FF6B7A'}, PN={1:'Low',2:'Medium',3:'High'};
+
+  /* clock + greeting */
+  function tick(){
+    const n=new Date(), h=n.getHours();
+    $('#time').textContent=pad(h)+':'+pad(n.getMinutes())+':'+pad(n.getSeconds());
+    $('#date').textContent=n.toLocaleDateString(undefined,{weekday:'long',day:'numeric',month:'long',year:'numeric'});
+    $('#greet').textContent=h<12?'Good morning':h<17?'Good afternoon':'Good evening';
+  }
+  tick(); setInterval(tick,1000);
+
+  /* helpers */
+  const dayTasks=()=>state.tasks.filter(t=>t.date===view);
+  const sorted=a=>a.slice().sort((x,y)=>(x.done-y.done)||((x.time||'99:99').localeCompare(y.time||'99:99'))||(y.pri-x.pri));
+  function shift(n){const d=new Date(view+'T00:00');d.setDate(d.getDate()+n);view=iso(d);render()}
+
+  /* render */
+  function render(){
+    const all=dayTasks(), done=all.filter(t=>t.done).length, pct=all.length?Math.round(done/all.length*100):0;
+    const isToday=view===iso(new Date());
+    $('#dayTitle').textContent=isToday?'Today':new Date(view+'T00:00').toLocaleDateString(undefined,{weekday:'long',day:'numeric',month:'short'});
+    $('#pick').value=view;
+    $('#pct').textContent=pct+'%';
+    $('#bar').style.strokeDashoffset=301.6*(1-pct/100);
+    $('#sTotal').textContent=all.length;$('#sDone').textContent=done;$('#sLeft').textContent=all.length-done;
+    $('#bar').closest('section').querySelector('span').textContent=isToday?'done today':'done';
+
+    const q=$('#q').value.trim().toLowerCase();
+    const shown=sorted(all).filter(t=>(filter==='all'||(filter==='done')===t.done)&&t.title.toLowerCase().includes(q));
+    const list=$('#list'); list.textContent='';
+    if(!shown.length){
+      const e=document.createElement('li');e.className='empty';
+      e.textContent=all.length?'No tasks match this filter.':'No tasks for this day yet. Add your first task above.';
+      list.append(e);
+    }
+    shown.forEach(t=>{
+      const li=document.createElement('li');li.className='task'+(t.done?' done':'');li.style.setProperty('--p',PRI[t.pri]);
+      const c=document.createElement('input');c.type='checkbox';c.className='chk';c.checked=t.done;c.setAttribute('aria-label','Mark done: '+t.title);
+      c.onchange=()=>{t.done=c.checked;save();render()};
+      const info=document.createElement('div');info.className='info';
+      const nm=document.createElement('span');nm.className='name';nm.textContent=t.title;
+      const mt=document.createElement('div');mt.className='meta';
+      [t.time||'Anytime',PN[t.pri]+' priority',t.cat].forEach((x,i)=>{const s=document.createElement('span');if(i===2)s.className='tag';s.textContent=x;mt.append(s)});
+      info.append(nm,mt);
+      const d=document.createElement('button');d.className='del';d.textContent='×';d.setAttribute('aria-label','Delete task: '+t.title);
+      d.onclick=()=>{state.tasks=state.tasks.filter(x=>x!==t);save();render()};
+      li.append(c,info,d);list.append(li);
+    });
+
+    /* schedule */
+    const sc=$('#sched');sc.textContent='';
+    const timed=all.filter(t=>t.time).sort((a,b)=>a.time.localeCompare(b.time));
+    const now=pad(new Date().getHours())+':'+pad(new Date().getMinutes());
+    const next=isToday?timed.find(t=>!t.done&&t.time>=now):null;
+    if(!timed.length){const e=document.createElement('li');e.className='empty';e.style.display='block';e.textContent='Give a task a time and it appears here.';sc.append(e)}
+    timed.forEach(t=>{
+      const li=document.createElement('li');
+      const a=document.createElement('span');a.className='tm';a.textContent=t.time;
+      const b=document.createElement('span');b.textContent=t.title;if(t.done)b.className='dn';
+      li.append(a,b);
+      if(t===next){const n=document.createElement('span');n.className='nx';n.textContent='Up next';li.append(n)}
+      sc.append(li);
+    });
+  }
+
+  /* events */
+  $('#form').onsubmit=e=>{
+    e.preventDefault();const f=e.target,v=f.title.value.trim();if(!v)return;
+    state.tasks.push({id:Date.now(),title:v,time:f.time.value,pri:+f.pri.value,cat:f.cat.value,date:view,done:false});
+    save();f.title.value='';f.time.value='';render();f.title.focus();
+  };
+  $$('[data-f]').forEach(b=>b.onclick=()=>{filter=b.dataset.f;$$('[data-f]').forEach(x=>x.classList.toggle('on',x===b));render()});
+  $('#q').oninput=render;
+  $('#clearDone').onclick=()=>{state.tasks=state.tasks.filter(t=>!(t.date===view&&t.done));save();render()};
+  $('#prev').onclick=()=>shift(-1);$('#next').onclick=()=>shift(1);
+  $('#today').onclick=()=>{view=iso(new Date());render()};
+  $('#pick').onchange=e=>{if(e.target.value){view=e.target.value;render()}};
+  $('#notes').value=state.notes||'';
+  $('#notes').oninput=e=>{state.notes=e.target.value;save()};
+  document.addEventListener('keydown',e=>{
+    if(e.key==='n'&&!/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)){e.preventDefault();$('#form').title.focus()}
+  });
+
+  /* focus timer */
+  let mins=25,left=1500,run=null;
+  const show=()=>{const t=pad(Math.floor(left/60))+':'+pad(left%60);$('#tm').textContent=t;document.title=run?t+' – Orbit':'Orbit – daily planner'};
+  function stop(){clearInterval(run);run=null;$('#tStart').textContent='Start'}
+  $$('[data-min]').forEach(b=>b.onclick=()=>{
+    mins=+b.dataset.min;left=mins*60;stop();show();
+    $$('[data-min]').forEach(x=>x.classList.toggle('on',x===b));
+  });
+  $('#tStart').onclick=()=>{
+    if(run){stop();show();return}
+    $('#tStart').textContent='Pause';
+    run=setInterval(()=>{left--;if(left<=0){left=0;stop();show();alert('Time is up. Take a moment to reset.');left=mins*60;show();return}show()},1000);
+  };
+  $('#tReset').onclick=()=>{stop();left=mins*60;show()};
+
+  render();show();
+})();
+</script>
+</body>
+</html>
